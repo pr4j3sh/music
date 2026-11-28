@@ -1,0 +1,397 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────
+   music — design tokens (Tailwind v4, CSS-first)
+   warm near-black · bone type · old-gold accent
+   ───────────────────────────────────────────────────────── */
+
+@theme {
+  --color-bg: #0e0e10;
+  --color-panel: #131316;
+  --color-panel-2: #17171b;
+  --color-panel-3: #1d1d22;
+  --color-line: rgba(236, 231, 221, 0.09);
+  --color-line-strong: rgba(236, 231, 221, 0.16);
+  --color-hairline: rgba(255, 255, 255, 0.055);
+  --color-text: #ece7dd;
+  --color-dim: #8a857a;
+  --color-gold: #e3b23c;
+  --color-gold-soft: rgba(227, 178, 60, 0.14);
+  --color-gold-deep: #b9862a;
+  --color-gold-ink: #231a05;
+  --color-danger: #ff7a59;
+
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Inter Tight', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --rail-w: 58px;
+  --animate-disc-spin: disc-spin 7.2s linear infinite;
+  --animate-eq-bounce: eq-bounce 0.9s ease-in-out infinite alternate;
+  --animate-shimmer: shimmer 2.8s linear infinite;
+  --animate-live-pulse: live-pulse 1.5s ease-in-out infinite;
+  --animate-bar-sheen: bar-sheen 2.6s linear infinite;
+  --animate-drift-a: drift-a 38s ease-in-out infinite alternate;
+  --animate-drift-b: drift-b 44s ease-in-out infinite alternate;
+  --animate-glow-breathe: glow-breathe 5.5s ease-in-out infinite;
+  --animate-rail-in: rail-in 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-pane-in: pane-in 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  ::selection { background: var(--color-gold); color: var(--color-gold-ink); }
+
+  button { cursor: pointer; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 6px; }
+}
+
+/* ── keyframes (referenced by --animate-* tokens) ─────── */
+@keyframes disc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes eq-bounce { from { height: 4px; } to { height: 15px; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+@keyframes live-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.6); opacity: 0.6; } }
+@keyframes bar-sheen { from { background-position: 180% 0; } to { background-position: -80% 0; } }
+@keyframes drift-a { from { transform: translate(0, 0) scale(1); } to { transform: translate(-9vw, 7vh) scale(1.14); } }
+@keyframes drift-b { from { transform: translate(0, 0) scale(1); } to { transform: translate(10vw, -8vh) scale(1.12); } }
+@keyframes glow-breathe { 0%, 100% { opacity: 0.65; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes rail-in { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes pane-in { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
+
+/* ── app shell: film grain ─────────────────────────────── */
+.app-grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-size: 300px 300px;
+}
+
+/* ── player: hairline quarter-grid backdrop ─────────────── */
+.player-grid-bg {
+  background:
+    linear-gradient(90deg,
+      transparent calc(33.333% - 1px), var(--color-hairline) calc(33.333% - 1px), var(--color-hairline) 33.333%, transparent 33.333%,
+      transparent calc(66.666% - 1px), var(--color-hairline) calc(66.666% - 1px), var(--color-hairline) 66.666%, transparent 66.666%),
+    radial-gradient(120% 70% at 50% -15%, rgba(227, 178, 60, 0.06), transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.014), transparent 35%);
+}
+
+/* ── cycle progress bar ─────────────────────────────────── */
+.cycle-bar-fill {
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+.cycle-bar-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.35) 50%, transparent 80%);
+  background-size: 220% 100%;
+  animation: bar-sheen 2.6s linear infinite;
+  mix-blend-mode: overlay;
+}
+
+/* ── code pane: shiki output + line numbers ─────────────── */
+.code-highlight pre.shiki { background: transparent !important; margin: 0; padding: 0 1.25rem; width: max-content; min-width: 100%; }
+.code-highlight code { font-family: var(--font-mono); font-size: 0.83rem; line-height: 1.78; counter-reset: line; }
+.code-highlight .line {
+  counter-increment: line;
+  display: inline-block;
+  width: 100%;
+  padding-right: 1.25rem;
+  border-left: 1px solid transparent;
+}
+.code-highlight .line:hover { background: rgba(227, 178, 60, 0.045); border-left-color: rgba(227, 178, 60, 0.35); }
+.code-highlight .line::before {
+  content: counter(line);
+  display: inline-block;
+  width: 2.2ch;
+  padding: 0 1.5ch 0 2.4ch;
+  margin-right: 2.6ch;
+  border-right: 1px solid rgba(236, 231, 221, 0.09);
+  color: #5b5952;
+  text-align: right;
+  user-select: none;
+}
+.code-plain { padding: 0 1.25rem; font-family: var(--font-mono); font-size: 0.83rem; line-height: 1.78; }
+
+/* ── thin scrollbars ───────────────────────────────────── */
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: #2b2b30 transparent; }
+.scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #2b2b30; border-radius: 8px; }
+.scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+
+/* ── range input (volume) ───────────────────────────────── */
+.volume-slider {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--color-gold) var(--fill, 80%), var(--color-panel-3) var(--fill, 80%));
+  outline-offset: 4px;
+}
+.volume-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 9999px;
+  background: var(--color-text);
+  border: 3px solid var(--color-gold-deep);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6), 0 0 12px rgba(227, 178, 60, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.volume-slider::-webkit-slider-thumb:hover { transform: scale(1.25); }
+.volume-slider::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 9999px;
+  background: var(--color-text); border: 3px solid var(--color-gold-deep);
+  box-shadow: 0 0 12px rgba(227, 178, 60, 0.35); cursor: pointer;
+}
+.volume-slider::-moz-range-track { background: transparent; }
+
+/* ── reduced motion ─────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .animate-disc-spin, .animate-eq-bounce, .animate-drift-a, .animate-drift-b,
+  .animate-glow-breathe, .animate-live-pulse, .animate-shimmer, .cycle-bar-sheen::after {
+    animation: none !important;
+  }
+}
+
+@layer base {
+  @media (max-width: 980px) {
+    body { overflow: auto; }
+  }
+}
+
+/* ═══════════════════ bento shell + skeuomorphic plates ═════════════ */
+
+.bento {
+  display: grid;
+  gap: 2px;
+  background: #08080a;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: 1fr 1fr 1.2fr 1fr 1.1fr 1.1fr;
+  grid-template-areas:
+    "mast mast tracks tracks turn turn turn turn code code code code"
+    "mast mast tracks tracks turn turn turn turn code code code code"
+    "meter meter tracks tracks turn turn turn turn code code code code"
+    "meter meter tracks tracks nix nix tempo tempo code code code code"
+    "live live deck deck deck deck deck deck pr4j pr4j source source"
+    "live live deck deck deck deck deck deck pr4j pr4j source source";
+  padding: 2px;
+}
+
+.area-mast { grid-area: mast; }
+.area-tracks { grid-area: tracks; }
+.area-turn { grid-area: turn; }
+.area-code { grid-area: code; }
+.area-meter { grid-area: meter; }
+.area-nix { grid-area: nix; }
+.area-tempo { grid-area: tempo; }
+.area-live { grid-area: live; }
+.area-deck { grid-area: deck; }
+.area-pr4j { grid-area: pr4j; }
+.area-source { grid-area: source; }
+
+/* a metal faceplate: layered gradients + machined edge + seam shadow */
+.plate {
+  background:
+    radial-gradient(130% 90% at 50% -20%, rgba(255, 255, 255, 0.045), transparent 55%),
+    linear-gradient(168deg, #1b1b20 0%, #15151a 45%, #101015 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.075),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.75),
+    inset 1px 0 0 rgba(255, 255, 255, 0.03),
+    inset -1px 0 0 rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+
+/* subtle brushed texture shared by plates */
+.plate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  border-radius: inherit;
+  background-image: repeating-linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0.014) 0 1px,
+    transparent 1px 5px
+  );
+}
+
+/* ── CRT cell ─────────────────────────────────────────── */
+.crt-screen {
+  background:
+    radial-gradient(130% 100% at 50% -10%, rgba(64, 255, 150, 0.05), transparent 60%),
+    radial-gradient(120% 120% at 50% 120%, rgba(0, 60, 25, 0.22), transparent 60%),
+    linear-gradient(180deg, #070d08, #050a06 55%, #040704);
+  box-shadow:
+    inset 0 3px 12px rgba(0, 0, 0, 0.95),
+    inset 0 0 60px rgba(0, 30, 10, 0.55),
+    inset 0 0 0 1px rgba(89, 255, 160, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.crt-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 0, 0, 0.3) 2px,
+    rgba(0, 0, 0, 0.3) 3px
+  );
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+}
+.crt-vignette {
+  background: radial-gradient(120% 130% at 50% 50%, transparent 52%, rgba(0, 0, 0, 0.5) 100%);
+}
+.crt-bloom {
+  background: radial-gradient(60% 55% at 50% 45%, rgba(89, 255, 160, 0.055), transparent 70%);
+}
+.crt-text,
+.crt-text code {
+  font-size: 0.72rem;
+  color: #8bf5a8 !important;
+  text-shadow: 0 0 6px rgba(89, 255, 140, 0.4), 0 0 2px rgba(139, 245, 168, 0.55);
+}
+.crt-text .line:hover {
+  background: rgba(89, 255, 160, 0.05);
+  border-left-color: rgba(89, 255, 160, 0.4);
+}
+.crt-text .line::before {
+  color: #2c5c3c !important;
+  border-right-color: rgba(89, 255, 160, 0.12) !important;
+}
+.crt-text .shiki,
+.crt-text pre.shiki { background: transparent !important; }
+.crt-text .shiki span {
+  color: #8bf5a8 !important;
+  text-shadow: 0 0 6px rgba(89, 255, 140, 0.35);
+}
+
+/* ── nixie tube ───────────────────────────────────────── */
+.nixie-digit {
+  font-family: var(--font-mono);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #ffb25a;
+  padding: 0.16em 0.18em 0.22em;
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, rgba(255, 178, 90, 0.06), rgba(255, 178, 90, 0.02) 40%, rgba(0, 0, 0, 0.25)),
+    #0d0b09;
+  border: 1px solid rgba(255, 178, 90, 0.14);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.8),
+    0 0 12px rgba(255, 150, 50, 0.22),
+    inset 0 0 8px rgba(255, 150, 50, 0.12);
+  text-shadow:
+    0 0 4px rgba(255, 200, 120, 0.95),
+    0 0 12px rgba(255, 150, 50, 0.8),
+    0 0 26px rgba(255, 120, 30, 0.5);
+}
+
+/* ── tonearm glide ─────────────────────────────────────── */
+.tt-arm {
+  transition: transform 0.9s cubic-bezier(0.34, 1.35, 0.44, 1);
+}
+
+/* ── mobile: single column stack ───────────────────────── */
+@media (max-width: 980px) {
+  body { overflow: auto; }
+  .bento {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    padding: 2px;
+  }
+  .bento > div { min-height: 120px; }
+  .area-tracks { min-height: 260px; }
+  .area-tracks .track-list { overflow: visible; }
+  .area-turn { height: 46vh; min-height: 320px; }
+  .area-code { min-height: 54vh; }
+  .area-code .crt-screen { min-height: 46vh; }
+  .area-mast { height: 26vh; min-height: 180px; }
+  .area-meter { height: 30vh; min-height: 200px; }
+  .area-nix, .area-tempo, .area-live { height: 150px; }
+  .area-deck { height: 300px; }
+  .tracks-rail { width: 100%; flex-direction: row; justify-content: center; padding: 10px; gap: 12px; border-right: 0; border-bottom: 1px solid var(--color-line); }
+  .tracks-rail span[writing-mode] { writing-mode: horizontal-tb; letter-spacing: 0.3em; }
+}
+
+/* ── collapsed variants: rail becomes a thin full-height column ──
+   grid areas stay identical; only tracks/code areas morph to 58px */
+
+.bento.is-tracks-collapsed {
+  grid-template-columns: var(--rail-w) repeat(11, 1fr);
+  grid-template-areas:
+    "tracks mast mast turn turn turn turn turn code code code code"
+    "tracks mast mast turn turn turn turn turn code code code code"
+    "tracks meter meter turn turn turn turn turn code code code code"
+    "tracks meter meter nix nix tempo tempo tempo code code code code"
+    "tracks live live deck deck deck deck deck pr4j pr4j source source"
+    "tracks live live deck deck deck deck deck pr4j pr4j source source";
+}
+
+.bento.is-code-collapsed {
+  grid-template-columns: repeat(11, 1fr) var(--rail-w);
+  grid-template-areas:
+    "mast mast tracks tracks turn turn turn turn turn turn turn code"
+    "mast mast tracks tracks turn turn turn turn turn turn turn code"
+    "meter meter tracks tracks turn turn turn turn turn turn turn code"
+    "meter meter tracks tracks nix nix tempo tempo tempo tempo tempo code"
+    "live live deck deck deck deck deck deck pr4j pr4j source code"
+    "live live deck deck deck deck deck deck pr4j pr4j source code";
+}
+
+.bento.is-tracks-collapsed.is-code-collapsed {
+  grid-template-columns: var(--rail-w) repeat(10, 1fr) var(--rail-w);
+  grid-template-areas:
+    "tracks mast mast turn turn turn turn turn code code code code"
+    "tracks mast mast turn turn turn turn turn code code code code"
+    "tracks meter meter turn turn turn turn turn code code code code"
+    "tracks meter meter nix nix tempo tempo tempo code code code code"
+    "tracks live live deck deck deck deck deck pr4j pr4j source code"
+    "tracks live live deck deck deck deck deck pr4j pr4j source code";
+}
+
+@media (max-width: 980px) {
+  .bento.is-tracks-collapsed,
+  .bento.is-code-collapsed,
+  .bento.is-tracks-collapsed.is-code-collapsed {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 980px) {
+  .area-mast { order: 0; }
+  .area-turn { order: 1; }
+  .area-deck { order: 2; }
+  .area-meter { order: 3; }
+  .area-nix { order: 4; }
+  .area-tempo { order: 5; }
+  .area-live { order: 6; }
+  .area-tracks { order: 7; }
+  .area-code { order: 8; }
+  .area-pr4j { order: 9; }
+  .area-source { order: 10; }
+}
